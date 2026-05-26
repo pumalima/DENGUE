@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro de casos de Dengue</title>
+
+  <link rel="preconnect" href="https://unpkg.com">
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+
+  <style>
+
+    * { box-sizing: border-box; }
+
+    :root {
+      --green-950: #052e16;
+      --green-900: #14532d;
+      --green-800: #166534;
+      --green-700: #15803d;
+      --green-600: #16a34a;
+      --green-500: #22c55e;
+      --green-50: #f0fdf4;
+      --yellow-100: #fef9c3;
+      --amber-50: #fffbeb;
+      --amber-500: #f59e0b;
+      --amber-600: #d97706;
+      --red-600: #dc2626;
+      --red-700: #b91c1c;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-500: #64748b;
+      --slate-300: #cbd5e1;
+      --white: #ffffff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+      --shadow-soft: 0 10px 24px rgba(15, 23, 42, 0.08);
+      --radius: 18px;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #ecfdf5 0%, #f8fafc 45%, #f1f5f9 100%);
+      color: var(--slate-900);
+    }
+
+    header {
+      background: linear-gradient(135deg, #052e16, #166534);
+      color: white;
+      padding: 24px 18px;
+      box-shadow: 0 8px 28px rgba(20, 83, 45, 0.20);
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::after {
+      content: "🦟";
+      position: absolute;
+      right: 10%;
+      top: 2px;
+      font-size: 90px;
+      opacity: 0.12;
+      transform: rotate(-18deg);
+      pointer-events: none;
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      text-align: center;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+
+    .logo-box {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: white;
+      border: 5px solid rgba(255,255,255,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.18);
+    }
+
+    .logo-box::before {
+      content: "🦟";
+      font-size: 42px;
+      filter: hue-rotate(150deg) saturate(3) contrast(1.2);
+      transform: rotate(-20deg);
+    }
+
+    .logo-img { display: none; }
+
+    .header-text h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.7rem, 3vw, 2.5rem);
+      text-transform: uppercase;
+      letter-spacing: .02em;
+    }
+
+    .header-text h1 strong,
+    .header-text h1 span {
+      color: #ef4444;
+    }
+
+    .header-text p {
+      margin: 0;
+      opacity: .96;
+      font-size: 1rem;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 16px auto;
+      padding: 0 14px 18px;
+      display: block;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.98);
+      border: 1px solid rgba(34, 197, 94, 0.15);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      color: var(--green-800);
+      font-size: 1.18rem;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h2::before {
+      content: "";
+      width: 10px;
+      height: 26px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #facc15, var(--green-600));
+      display: inline-block;
+    }
+
+    .status-bar {
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 14px;
+      background: var(--yellow-100);
+      color: #854d0e;
+      border: 1px solid #fde68a;
+      font-weight: 700;
+    }
+
+    .status-bar.ok {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+
+    .status-bar.error {
+      background: #fff7ed;
+      color: #9a3412;
+      border-color: #fed7aa;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .mini-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 110px;
+      border-radius: 18px;
+      padding: 20px;
+      font-weight: 800;
+      box-shadow: var(--shadow-soft);
+      transition: transform .2s ease, box-shadow .2s ease;
+      overflow: hidden;
+    }
+
+    .mini-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 35px rgba(15, 23, 42, 0.14);
+    }
+
+    .card-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      color: white;
+      flex-shrink: 0;
+      box-shadow: 0 10px 20px rgba(15, 23, 42, 0.18);
+    }
+
+    .mini-card span {
+      display: block;
+      font-size: 15px;
+      line-height: 1.2;
+      margin-bottom: 5px;
+      color: var(--slate-900);
+    }
+
+    .mini-card strong {
+      display: block;
+      font-size: 2.15rem;
+      line-height: 1;
+      margin: 0;
+    }
+
+    .total-card {
+      background: linear-gradient(135deg, #dbeafe 0%, #ffffff 78%);
+      border: 2px solid #2563eb;
+      color: #1d4ed8;
+    }
+
+    .total-card .card-icon { background: #2563eb; }
+    .total-card strong { color: #1d4ed8; }
+
+    .confirmados-card {
+      background: linear-gradient(135deg, #fee2e2 0%, #ffffff 78%);
+      border: 2px solid #dc2626;
+      color: #b91c1c;
+    }
+
+    .confirmados-card .card-icon { background: #dc2626; }
+    .confirmados-card strong { color: #b91c1c; }
+
+    .pendientes-card {
+      background: linear-gradient(135deg, #fef3c7 0%, #ffffff 78%);
+      border: 2px solid #f59e0b;
+      color: #b45309;
+    }
+
+    .pendientes-card .card-icon { background: #f59e0b; }
+    .pendientes-card strong { color: #b45309; }
+
+    .negativos-card {
+      background: linear-gradient(135deg, #dcfce7 0%, #ffffff 78%);
+      border: 2px solid #16a34a;
+      color: #166534;
+    }
+
+    .negativos-card .card-icon { background: #16a34a; }
+    .negativos-card strong { color: #166534; }
+
+    form {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-weight: 800;
+      margin-bottom: 6px;
+      font-size: 13px;
+      color: var(--slate-700);
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 12px 13px;
+      border: 1px solid var(--slate-300);
+      border-radius: 12px;
+      font-size: 14px;
+      transition: border-color .2s ease, box-shadow .2s ease, transform .15s ease;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--green-500);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.15);
+    }
+
+    input[readonly] {
+      background: #f8fafc;
+      color: var(--slate-700);
+    }
+
+    .help {
+      font-size: 13px;
+      color: var(--slate-500);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    button:hover { transform: translateY(-1px); }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--green-800), var(--green-500));
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--slate-900);
+    }
+
+    .btn-pdf {
+      background: linear-gradient(135deg, #991b1b, #ef4444);
+      color: white;
+    }
+
+    .btn-warning {
+      background: linear-gradient(135deg, #166534, #22c55e);
+      color: white;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--red-700), var(--red-600));
+      color: white;
+      padding: 8px 10px;
+      font-size: 13px;
+      border-radius: 10px;
+      width: 100%;
+      min-width: 82px;
+    }
+
+    .btn-edit {
+      background: #e2e8f0;
+      color: var(--slate-900);
+      padding: 8px 10px;
+      font-size: 13px;
+      border-radius: 10px;
+      width: 100%;
+      min-width: 82px;
+      margin: 0;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      grid-column: 1 / -1;
+      flex-wrap: wrap;
+    }
+
+    .actions button {
+      max-width: 230px;
+    }
+
+    .map-card {
+      margin-top: 18px;
+      margin-bottom: 18px;
+    }
+
+    #map {
+      width: 100%;
+      height: 470px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #bbf7d0;
+      min-height: 420px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      font-weight: 700;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot.green { background: #16a34a; }
+    .dot.amber { background: #f59e0b; }
+    .dot.gray { background: #64748b; }
+
+    .mosquito-marker {
+      background: transparent;
+      border: none;
+    }
+
+    .mosquito-pin {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #fee2e2 52%, #dc2626 100%);
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 14px rgba(185, 28, 28, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: mosquitoPulse 1.6s ease-in-out infinite;
+    }
+
+    .mosquito-icon {
+      display: inline-block;
+      font-size: 22px;
+      filter: hue-rotate(150deg) saturate(3) contrast(1.25);
+      transform: rotate(-18deg);
+      line-height: 1;
+    }
+
+    .legend-hourglass,
+    .legend-mosquito {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #fee2e2;
+      border: 1px solid #dc2626;
+      font-size: 14px;
+      filter: hue-rotate(150deg) saturate(3) contrast(1.25);
+    }
+
+    .legend-hourglass {
+      background: #fffbeb;
+      border-color: #f59e0b;
+      filter: none;
+    }
+
+    .hourglass-marker {
+      background: transparent;
+      border: none;
+    }
+
+    .hourglass-pin {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #fef3c7 54%, #f59e0b 100%);
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: hourglassPulse 1.8s ease-in-out infinite;
+    }
+
+    .hourglass-icon {
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    @keyframes hourglassPulse {
+      0%, 100% { transform: scale(1); opacity: .95; }
+      50% { transform: scale(1.07); opacity: 1; }
+    }
+
+    @keyframes mosquitoPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 22px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 520px;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      background: white;
+    }
+
+    table {
+      width: 100%;
+      min-width: 1180px;
+      border-collapse: collapse;
+      margin-top: 0;
+      font-size: 14px;
+      table-layout: fixed;
+    }
+
+    th, td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 11px 9px;
+      text-align: left;
+      vertical-align: top;
+      word-break: normal;
+      overflow-wrap: normal;
+    }
+
+    th {
+      background: linear-gradient(180deg, #dcfce7, #f0fdf4);
+      color: var(--green-950);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    tbody tr:hover { background: #f8fafc; }
+
+    #tablaCasos th:nth-child(1), #tablaCasos td:nth-child(1) { width: 105px; }
+    #tablaCasos th:nth-child(2), #tablaCasos td:nth-child(2) { width: 115px; }
+    #tablaCasos th:nth-child(3), #tablaCasos td:nth-child(3) { width: 210px; }
+    #tablaCasos th:nth-child(4), #tablaCasos td:nth-child(4) { width: 70px; text-align: center; }
+    #tablaCasos th:nth-child(5), #tablaCasos td:nth-child(5) { width: 120px; }
+    #tablaCasos th:nth-child(6), #tablaCasos td:nth-child(6) { width: 150px; }
+    #tablaCasos th:nth-child(7), #tablaCasos td:nth-child(7) { width: 300px; }
+    #tablaCasos th:nth-child(8), #tablaCasos td:nth-child(8) { width: 120px; }
+
+    .td-paciente {
+      font-weight: 800;
+      line-height: 1.35;
+      white-space: normal;
+    }
+
+    .td-domicilio {
+      line-height: 1.45;
+      white-space: normal;
+    }
+
+    .geo-preview {
+      display: block;
+      margin-top: 6px;
+      color: var(--slate-500);
+      font-size: 12px;
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .geo-link {
+      display: inline-block;
+      margin-top: 6px;
+      color: var(--green-800);
+      font-weight: 800;
+      font-size: 12px;
+      text-decoration: none;
+      background: var(--green-50);
+      border: 1px solid #bbf7d0;
+      padding: 5px 9px;
+      border-radius: 999px;
+    }
+
+    .acciones-tabla {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      color: white;
+      white-space: nowrap;
+    }
+
+    .confirmado { background: #dc2626; }
+    .pendiente { background: #f59e0b; color: #111827; }
+    .negativo { background: #16a34a; }
+
+    .leaflet-popup-content {
+      min-width: 260px;
+      line-height: 1.45;
+    }
+
+    .popup-title {
+      color: var(--green-800);
+      font-weight: 800;
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .popup-link {
+      display: inline-block;
+      margin-top: 6px;
+      color: #166534;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .footer-dengue {
+      max-width: 1400px;
+      margin: 0 auto 16px;
+      padding: 16px;
+      background: linear-gradient(135deg, #052e16, #166534);
+      color: white;
+      border-radius: 16px;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    @media (max-width: 1000px) {
+      form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #map { height: 460px; }
+    }
+
+    @media (max-width: 700px) {
+      form { grid-template-columns: 1fr; }
+      .summary { grid-template-columns: 1fr; }
+      .card { padding: 16px; }
+      #map { height: 380px; min-height: 380px; }
+      .actions, .toolbar, .toolbar-buttons { flex-direction: column; }
+      .actions button, .toolbar button, .toolbar-buttons button { width: 100%; max-width: none; }
+      .header-inner { flex-direction: column; }
+    }
+
+  </style>
+</head>
+
+<body>
+  
+  <header>
+    <div class="header-inner">
+      <div class="logo-box">
+        <img src="logo.jpeg" alt="Logo" class="logo-img">
+      </div>
+      <div class="header-text">
+        <h1>Registro de casos de <strong>Dengue</strong></h1>
+        <p>Vigilancia • Prevención • Control</p>
+      </div>
+    </div>
+  </header>
+
+
+  <main class="container">
+    <section class="card">
+      <div id="estadoConexion" class="status-bar">
+        Verificando conexión con Google Apps Script...
+      </div>
+
+      <div class="summary">
+        <div class="mini-card total-card">
+          <div class="card-icon">📋</div>
+          <div>
+            <span>Total de casos</span>
+            <strong id="totalCasos">0</strong>
+          </div>
+        </div>
+
+        <div class="mini-card confirmados-card">
+          <div class="card-icon">🦟</div>
+          <div>
+            <span>Confirmados</span>
+            <strong id="totalConfirmados">0</strong>
+          </div>
+        </div>
+
+        <div class="mini-card pendientes-card">
+          <div class="card-icon">⏳</div>
+          <div>
+            <span>Pendientes</span>
+            <strong id="totalPendientes">0</strong>
+          </div>
+        </div>
+
+        <div class="mini-card negativos-card">
+          <div class="card-icon">✅</div>
+          <div>
+            <span>Negativos</span>
+            <strong id="totalNegativos">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <h2>Nuevo Registro</h2>
+
+      <form id="registroForm">
+        <div>
+          <label for="tipoDocumento">Tipo de Documento</label>
+          <select id="tipoDocumento" required>
+            <option value="DNI">DNI</option>
+            <option value="CE">CE</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="dni">Número de Documento</label>
+          <input type="text" id="dni" maxlength="12" required placeholder="Ej.: 12345678 o CE123456" />
+        </div>
+
+        <div>
+          <label for="nombre">Nombres y Apellidos</label>
+          <input type="text" id="nombre" required placeholder="Ej.: Juan Pérez Quispe" />
+        </div>
+
+        <div>
+          <label for="fechaNacimiento">Fecha de Nacimiento</label>
+          <input type="date" id="fechaNacimiento" required />
+        </div>
+
+        <div>
+          <label for="edad">Edad</label>
+          <input type="number" id="edad" readonly placeholder="Se calcula automáticamente" />
+        </div>
+
+        <div>
+          <label for="celular">Número de Celular</label>
+          <input type="tel" id="celular" required placeholder="Ej.: 987654321" />
+        </div>
+
+        <div>
+          <label for="estado">Estado del Caso</label>
+          <select id="estado" required>
+            <option value="">Seleccione</option>
+            <option value="confirmado">Confirmado</option>
+            <option value="pendiente">Aún por confirmar</option>
+            <option value="negativo">Negativo</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="fechaSintomas">Fecha de Inicio de Síntomas</label>
+          <input type="date" id="fechaSintomas" required />
+        </div>
+
+        <div>
+          <label for="fechaInvestigacion">Fecha de Investigación</label>
+          <input type="date" id="fechaInvestigacion" required />
+        </div>
+
+        <div>
+          <label for="domicilio">Domicilio</label>
+          <input type="text" id="domicilio" required placeholder="Escriba la dirección completa" />
+        </div>
+
+        <div>
+          <label for="geolocalizacion">Geolocalización</label>
+          <input
+            type="text"
+            id="geolocalizacion"
+            required
+            placeholder='Ej.: 12°14&apos;41.1"S 76°53&apos;46.3"W o link de Google Maps'
+          />
+          <div class="help">
+            Ingrese coordenadas GPS o un link de Google Maps.
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="ubicarBtn">Ubicar en mapa</button>
+          <button type="submit" class="btn-primary" id="guardarBtn">Guardar Registro</button>
+          <button type="button" class="btn-secondary" id="cancelarEdicionBtn" style="display:none;">Cancelar edición</button>
+        </div>
+      </form>
+
+    <aside class="card map-card">
+      <h2>Mapa de Casos</h2>
+      <div id="map"></div>
+      <div class="legend">
+        <span><i class="legend-mosquito">🦟</i> Confirmado</span>
+        <span><i class="legend-hourglass">⏳</i> Aún por confirmar</span>
+        <span><i class="dot green"></i> Negativo</span>
+      </div>
+      <p class="help">Los casos confirmados se muestran con zancudo rojo, los pendientes con reloj de arena y los negativos en verde. Puede usar coordenadas GPS o pegar un link de Google Maps.</p>
+    </aside>
+
+      <div class="toolbar">
+        <h2 style="margin:0;">Casos Registrados</h2>
+        <div class="toolbar-buttons">
+          <button type="button" class="btn-warning" id="actualizarPendientesBtn">Actualizar casos pendientes</button>
+          <button type="button" class="btn-pdf" id="descargarPdfBtn">Exportar PDF</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="tablaCasos">
+          
+          <thead>
+            <tr>
+              <th>Tipo Doc.</th>
+              <th>N° Documento</th>
+              <th>Paciente</th>
+              <th>Edad</th>
+              <th>Celular</th>
+              <th>Estado</th>
+              <th>Domicilio / Ubicación</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxN3JPaw6Uv2ZPMviT9Rue35eOtl0IYOi0N0nN8d65I2m900AIAGMGqK0QK6xaPf2TjMQ/exec';
+
+    const form = document.getElementById('registroForm');
+    const fechaNacimiento = document.getElementById('fechaNacimiento');
+    const edadInput = document.getElementById('edad');
+    const ubicarBtn = document.getElementById('ubicarBtn');
+    const domicilioInput = document.getElementById('domicilio');
+    const geolocalizacionInput = document.getElementById('geolocalizacion');
+    const tbody = document.querySelector('#tablaCasos tbody');
+    const descargarPdfBtn = document.getElementById('descargarPdfBtn');
+    const actualizarPendientesBtn = document.getElementById('actualizarPendientesBtn');
+    const totalCasosEl = document.getElementById('totalCasos');
+    const totalConfirmadosEl = document.getElementById('totalConfirmados');
+    const totalPendientesEl = document.getElementById('totalPendientes');
+    const totalNegativosEl = document.getElementById('totalNegativos');
+    const estadoConexion = document.getElementById('estadoConexion');
+    const guardarBtn = document.getElementById('guardarBtn');
+    const cancelarEdicionBtn = document.getElementById('cancelarEdicionBtn');
+
+    const map = L.map('map').setView([-12.0464, -77.0428], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    setTimeout(() => {
+      map.invalidateSize();
+    }, 300);
+
+    let tempMarker = null;
+    let casos = [];
+    let patientMarkers = [];
+    let editandoDni = null;
+
+    function escapeHtml(valor) {
+      return String(valor ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function calcularEdad(fecha) {
+      if (!fecha) return '';
+      const hoy = new Date();
+      const nacimiento = new Date(fecha + 'T00:00:00');
+      let edad = hoy.getFullYear() - nacimiento.getFullYear();
+      const mes = hoy.getMonth() - nacimiento.getMonth();
+      if (mes < 0 || (mes === 0 && hoy.getDate() < nacimiento.getDate())) edad--;
+      return edad >= 0 ? edad : '';
+    }
+
+    function soloNumeros(valor) {
+      return (valor || '').replace(/\D/g, '');
+    }
+
+    function coordenadasValidas(lat, lng) {
+      return !isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    }
+
+    function dmsToDecimal(grados, minutos, segundos, direccion) {
+      let decimal = Number(grados) + Number(minutos) / 60 + Number(segundos) / 3600;
+      if (direccion === 'S' || direccion === 'W') decimal *= -1;
+      return decimal;
+    }
+
+    function parseDMS(input) {
+      const limpio = input
+        .trim()
+        .toUpperCase()
+        .replace(/”|“/g, '"')
+        .replace(/′/g, "'")
+        .replace(/″/g, '"')
+        .replace(/º/g, '°');
+
+      const regex = /(\d{1,3})°\s*(\d{1,2})'\s*([\d.]+)"\s*([NS])[\s,]+(\d{1,3})°\s*(\d{1,2})'\s*([\d.]+)"\s*([EW])/i;
+      const match = limpio.match(regex);
+
+      if (!match) return null;
+
+      const lat = dmsToDecimal(match[1], match[2], match[3], match[4].toUpperCase());
+      const lng = dmsToDecimal(match[5], match[6], match[7], match[8].toUpperCase());
+
+      if (!coordenadasValidas(lat, lng)) return null;
+
+      return { lat, lng };
+    }
+
+    function parseGoogleMapsLink(input) {
+      const texto = input.trim();
+
+      let match = texto.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+      if (match) {
+        const lat = parseFloat(match[1]);
+        const lng = parseFloat(match[2]);
+        if (coordenadasValidas(lat, lng)) return { lat, lng };
+      }
+
+      match = texto.match(/q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+      if (match) {
+        const lat = parseFloat(match[1]);
+        const lng = parseFloat(match[2]);
+        if (coordenadasValidas(lat, lng)) return { lat, lng };
+      }
+
+      match = texto.match(/ll=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+      if (match) {
+        const lat = parseFloat(match[1]);
+        const lng = parseFloat(match[2]);
+        if (coordenadasValidas(lat, lng)) return { lat, lng };
+      }
+
+      match = texto.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+      if (match) {
+        const lat = parseFloat(match[1]);
+        const lng = parseFloat(match[2]);
+        if (coordenadasValidas(lat, lng)) return { lat, lng };
+      }
+
+      return null;
+    }
+
+    function obtenerCoordenadasDesdeTexto(texto) {
+      return parseDMS(texto) || parseGoogleMapsLink(texto);
+    }
+
+    function actualizarResumen() {
+      const confirmados = casos.filter(c => c.estado === 'confirmado').length;
+      const pendientes = casos.filter(c => c.estado === 'pendiente').length;
+      const negativos = casos.filter(c => c.estado === 'negativo').length;
+      totalCasosEl.textContent = casos.length;
+      totalConfirmadosEl.textContent = confirmados;
+      totalPendientesEl.textContent = pendientes;
+      totalNegativosEl.textContent = negativos;
+    }
+
+    function crearIcono(color, estado = '') {
+      if (estado === 'confirmado') {
+        return L.divIcon({
+          className: 'mosquito-marker',
+          html: `
+            <div class="mosquito-pin" title="Caso confirmado">
+              <span class="mosquito-icon">🦟</span>
+            </div>
+          `,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+          popupAnchor: [0, -17]
+        });
+      }
+
+      if (estado === 'pendiente') {
+        return L.divIcon({
+          className: 'hourglass-marker',
+          html: `
+            <div class="hourglass-pin" title="Caso aún por confirmar">
+              <span class="hourglass-icon">⏳</span>
+            </div>
+          `,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16],
+          popupAnchor: [0, -16]
+        });
+      }
+
+      return L.divIcon({
+        className: '',
+        html: `<div style="width:18px;height:18px;border-radius:50%;background:${color};border:3px solid white;box-shadow:0 0 10px rgba(0,0,0,.35);"></div>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+      });
+    }
+
+    function obtenerCoordenadasVisibles(caso) {
+      const latNum = Number(caso.lat);
+      const lngNum = Number(caso.lng);
+
+      const repetidos = casos.filter(c =>
+        Number(c.lat) === latNum && Number(c.lng) === lngNum
+      );
+
+      if (repetidos.length <= 1) {
+        return { lat: latNum, lng: lngNum };
+      }
+
+      const index = repetidos.findIndex(c => String(c.dni) === String(caso.dni));
+      const posicion = index >= 0 ? index : 0;
+
+      const radio = 0.00012;
+      const angulo = (Math.PI * 2 * posicion) / repetidos.length;
+
+      return {
+        lat: latNum + radio * Math.cos(angulo),
+        lng: lngNum + radio * Math.sin(angulo)
+      };
+    }
+
+    function popupPaciente(caso) {
+      const rutaMaps = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(caso.lat + ',' + caso.lng)}`;
+      const verMaps = `https://www.google.com/maps?q=${encodeURIComponent(caso.lat + ',' + caso.lng)}`;
+
+      return `
+        <div>
+          <div class="popup-title">${escapeHtml(caso.nombre)}</div>
+          <strong>DNI:</strong> ${escapeHtml(caso.dni)}<br>
+          <strong>Edad:</strong> ${escapeHtml(caso.edad)}<br>
+          <strong>Celular:</strong> ${escapeHtml(caso.celular)}<br>
+          <strong>Estado:</strong> ${caso.estado === 'confirmado' ? 'Confirmado' : caso.estado === 'negativo' ? 'Negativo' : 'Aún por confirmar'}<br>
+          <strong>F. nacimiento:</strong> ${escapeHtml(caso.fechaNacimiento)}<br>
+          <strong>Inicio síntomas:</strong> ${escapeHtml(caso.fechaSintomas)}<br>
+          <strong>F. investigación:</strong> ${escapeHtml(caso.fechaInvestigacion)}<br>
+          <strong>Domicilio:</strong> ${escapeHtml(caso.domicilio)}<br>
+          <strong>Geolocalización:</strong> ${escapeHtml(caso.geolocalizacion)}<br>
+          <strong>Latitud:</strong> ${escapeHtml(caso.lat)}<br>
+          <strong>Longitud:</strong> ${escapeHtml(caso.lng)}<br><br>
+
+          <a class="popup-link" href="${verMaps}" target="_blank" rel="noopener noreferrer">
+            Ver ubicación en Google Maps
+          </a>
+          <br>
+          <a class="popup-link" href="${rutaMaps}" target="_blank" rel="noopener noreferrer">
+            Ir a la casa / Cómo llegar
+          </a>
+        </div>
+      `;
+    }
+
+    function agregarMarker(caso) {
+      if (!coordenadasValidas(Number(caso.lat), Number(caso.lng))) return;
+
+      const color = caso.estado === 'confirmado' ? 'red' : caso.estado === 'negativo' ? '#16a34a' : '#f59e0b';
+      const coordsVisibles = obtenerCoordenadasVisibles(caso);
+
+      const marker = L.marker([coordsVisibles.lat, coordsVisibles.lng], {
+        icon: crearIcono(color, caso.estado)
+      }).addTo(map);
+
+      marker.bindPopup(popupPaciente(caso));
+      marker.on('click', function () { this.openPopup(); });
+
+      patientMarkers.push(marker);
+    }
+
+    function limpiarMarkersPacientes() {
+      patientMarkers.forEach(marker => map.removeLayer(marker));
+      patientMarkers = [];
+    }
+
+    function esUrlGoogleMaps(valor) {
+      return /^https?:\/\//i.test(String(valor || ''));
+    }
+
+    function textoGeolocalizacionTabla(valor) {
+      const texto = String(valor || '').trim();
+      if (!texto) return '';
+      return texto.length > 42 ? texto.slice(0, 42) + '...' : texto;
+    }
+
+    function linkGeolocalizacionTabla(caso) {
+      if (coordenadasValidas(Number(caso.lat), Number(caso.lng))) {
+        return `https://www.google.com/maps?q=${encodeURIComponent(caso.lat + ',' + caso.lng)}`;
+      }
+      return String(caso.geolocalizacion || '');
+    }
+
+
+    function agregarFila(caso) {
+      const tr = document.createElement('tr');
+      tr.dataset.dni = caso.dni;
+
+      const geoLink = linkGeolocalizacionTabla(caso);
+      const geoTexto = textoGeolocalizacionTabla(caso.geolocalizacion);
+      const tipoDoc = caso.tipoDocumento || 'DNI';
+
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(tipoDoc)}</strong></td>
+        <td><strong>${escapeHtml(caso.dni)}</strong></td>
+        <td class="td-paciente">${escapeHtml(caso.nombre)}</td>
+        <td>${escapeHtml(caso.edad)}</td>
+        <td>${escapeHtml(caso.celular)}</td>
+        <td>
+          <span class="badge ${caso.estado === 'confirmado' ? 'confirmado' : caso.estado === 'negativo' ? 'negativo' : 'pendiente'}">
+            ${caso.estado === 'confirmado' ? 'Confirmado' : caso.estado === 'negativo' ? 'Negativo' : 'Aún por confirmar'}
+          </span>
+        </td>
+        <td class="td-domicilio">
+          <strong>${escapeHtml(caso.domicilio)}</strong>
+          <span class="geo-preview">${escapeHtml(geoTexto)}</span>
+          <a class="geo-link" href="${escapeHtml(geoLink)}" target="_blank" rel="noopener noreferrer">Ver ubicación</a>
+        </td>
+        <td>
+          <div class="acciones-tabla">
+            <button type="button" class="btn-edit" onclick="editarCaso('${escapeHtml(caso.dni)}')">Editar</button>
+            <button type="button" class="btn-danger" onclick="eliminarCaso('${escapeHtml(caso.dni)}')">Eliminar</button>
+          </div>
+        </td>
+      `;
+      tbody.prepend(tr);
+    }
+
+    function renderizarTabla() {
+      tbody.innerHTML = '';
+      casos.forEach(caso => agregarFila(caso));
+    }
+
+    function renderizarMapa() {
+      limpiarMarkersPacientes();
+      casos.forEach(caso => agregarMarker(caso));
+
+      const puntosValidos = casos
+        .filter(c => coordenadasValidas(Number(c.lat), Number(c.lng)))
+        .map(c => [Number(c.lat), Number(c.lng)]);
+
+      if (puntosValidos.length > 0) {
+        map.fitBounds(puntosValidos, { padding: [30, 30] });
+      }
+    }
+
+    function recargarVistaCompleta() {
+      renderizarTabla();
+      renderizarMapa();
+      actualizarResumen();
+      setTimeout(() => map.invalidateSize(), 100);
+    }
+
+    async function llamarBackend(payload) {
+      const response = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify(payload),
+        cache: 'no-store'
+      });
+
+      if (!response.ok) {
+        throw new Error('No se pudo conectar con Google Apps Script.');
+      }
+
+      const data = await response.json();
+
+      if (!(data.ok || data.success)) {
+        throw new Error(data.message || 'Respuesta inválida del servidor.');
+      }
+
+      return data;
+    }
+
+    async function verificarConexion() {
+      try {
+        const response = await fetch(APPS_SCRIPT_URL, { method: 'GET', cache: 'no-store' });
+        if (!response.ok) throw new Error('Respuesta HTTP no válida.');
+        const data = await response.json();
+
+        if (data.ok) {
+          estadoConexion.classList.add('ok');
+          estadoConexion.textContent = 'Conectado correctamente con Google Apps Script.';
+        } else {
+          estadoConexion.classList.remove('ok');
+          estadoConexion.textContent = 'La URL respondió, pero no devolvió estado correcto. Revisa tu Apps Script.';
+        }
+      } catch (error) {
+        estadoConexion.classList.remove('ok');
+        estadoConexion.textContent = 'Página lista. Pendiente revisar conexión con Google Apps Script si no aparecen registros.';
+      }
+    }
+
+    async function cargarCasos() {
+      const data = await llamarBackend({ action: 'list' });
+      casos = Array.isArray(data.records) ? data.records : [];
+    }
+
+    async function guardarCaso(caso) {
+      const data = await llamarBackend({
+        action: 'create',
+        record: caso
+      });
+      return data.record || caso;
+    }
+
+    async function actualizarCasoRemoto(dniOriginal, caso) {
+      try {
+        const data = await llamarBackend({
+          action: 'update',
+          dni: dniOriginal,
+          record: caso
+        });
+        return data.record || caso;
+      } catch (error) {
+        await llamarBackend({
+          action: 'delete',
+          dni: dniOriginal
+        });
+
+        const data = await llamarBackend({
+          action: 'create',
+          record: caso
+        });
+
+        return data.record || caso;
+      }
+    }
+
+    async function eliminarCasoRemoto(dni) {
+      await llamarBackend({
+        action: 'delete',
+        dni: dni
+      });
+    }
+
+    async function actualizarCasoPendienteRemoto(dni) {
+      await llamarBackend({
+        action: 'updateStatus',
+        dni: dni,
+        estado: 'confirmado'
+      });
+    }
+
+    function cancelarEdicion() {
+      editandoDni = null;
+      form.reset();
+      edadInput.value = '';
+      guardarBtn.textContent = 'Guardar Registro';
+      cancelarEdicionBtn.style.display = 'none';
+
+      if (tempMarker) {
+        map.removeLayer(tempMarker);
+        tempMarker = null;
+      }
+    }
+
+    fechaNacimiento.addEventListener('change', () => {
+      edadInput.value = calcularEdad(fechaNacimiento.value);
+    });
+
+    document.getElementById('dni').addEventListener('input', (e) => {
+      const tipo = document.getElementById('tipoDocumento').value;
+      e.target.value = tipo === 'DNI'
+        ? soloNumeros(e.target.value).slice(0, 8)
+        : e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    });
+
+    document.getElementById('tipoDocumento').addEventListener('change', () => {
+      document.getElementById('dni').value = '';
+    });
+
+    cancelarEdicionBtn.addEventListener('click', cancelarEdicion);
+
+    ubicarBtn.addEventListener('click', () => {
+      const valorGeo = geolocalizacionInput.value.trim();
+
+      if (!valorGeo) {
+        alert('Ingrese la geolocalización o el link de Google Maps.');
+        return;
+      }
+
+      const coords = obtenerCoordenadasDesdeTexto(valorGeo);
+
+      if (!coords) {
+        alert('Formato no válido. Use coordenadas como 12°14\'41.1"S 76°53\'46.3"W o un link de Google Maps.');
+        return;
+      }
+
+      if (tempMarker) {
+        map.removeLayer(tempMarker);
+      }
+
+      const rutaMapsTemp = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(coords.lat + ',' + coords.lng)}`;
+      const verMapsTemp = `https://www.google.com/maps?q=${encodeURIComponent(coords.lat + ',' + coords.lng)}`;
+
+      tempMarker = L.marker([coords.lat, coords.lng]).addTo(map)
+        .bindPopup(`
+          <div>
+            <div class="popup-title">Ubicación preliminar</div>
+            <strong>Domicilio:</strong> ${escapeHtml(domicilioInput.value.trim() || 'No especificado')}<br>
+            <strong>Latitud:</strong> ${coords.lat.toFixed(6)}<br>
+            <strong>Longitud:</strong> ${coords.lng.toFixed(6)}<br><br>
+            <a class="popup-link" href="${verMapsTemp}" target="_blank" rel="noopener noreferrer">
+              Ver en Google Maps
+            </a>
+            <br>
+            <a class="popup-link" href="${rutaMapsTemp}" target="_blank" rel="noopener noreferrer">
+              Ir a la casa / Cómo llegar
+            </a>
+          </div>
+        `)
+        .openPopup();
+
+      map.setView([coords.lat, coords.lng], 16);
+    });
+
+    function exportarPDF() {
+      if (!casos.length) {
+        alert('No hay registros para exportar en PDF.');
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('landscape', 'mm', 'a4');
+
+      const total = casos.length;
+      const confirmados = casos.filter(c => c.estado === 'confirmado').length;
+      const pendientes = casos.filter(c => c.estado === 'pendiente').length;
+      const negativos = casos.filter(c => c.estado === 'negativo').length;
+      const fechaReporte = new Date().toLocaleString('es-PE');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(18);
+      doc.text('Registro de Dengue - Reporte General', 14, 15);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.text(`Fecha de generación: ${fechaReporte}`, 14, 22);
+      doc.text(`Total de casos: ${total}`, 14, 28);
+      doc.text(`Confirmados: ${confirmados}`, 70, 28);
+      doc.text(`Pendientes: ${pendientes}`, 120, 28);
+      doc.text(`Negativos: ${negativos}`, 178, 28);
+
+      const body = casos.map(caso => [
+        caso.tipoDocumento || 'DNI',
+        caso.dni,
+        caso.nombre,
+        caso.edad,
+        caso.celular,
+        caso.estado === 'confirmado' ? 'Confirmado' : caso.estado === 'negativo' ? 'Negativo' : 'Aún por confirmar',
+        caso.fechaNacimiento,
+        caso.fechaSintomas,
+        caso.fechaInvestigacion,
+        caso.domicilio,
+        caso.geolocalizacion
+      ]);
+
+      doc.autoTable({
+        startY: 35,
+        head: [[
+          'Tipo Doc.',
+          'N° Documento',
+          'Paciente',
+          'Edad',
+          'Celular',
+          'Estado',
+          'F. Nacimiento',
+          'F. Síntomas',
+          'F. Investigación',
+          'Domicilio',
+          'Geolocalización'
+        ]],
+        body: body,
+        styles: {
+          fontSize: 8,
+          cellPadding: 2,
+          overflow: 'linebreak'
+        },
+        headStyles: {
+          fillColor: [22, 101, 52]
+        },
+        columnStyles: {
+          1: { cellWidth: 35 },
+          8: { cellWidth: 38 },
+          9: { cellWidth: 55 }
+        },
+        margin: { left: 8, right: 8 }
+      });
+
+      doc.save('registro_dengue.pdf');
+    }
+
+    async function actualizarCasoPendiente() {
+      const dni = prompt('Ingrese el DNI del caso pendiente que desea actualizar a confirmado:');
+      if (!dni) return;
+
+      const dniLimpio = soloNumeros(dni).slice(0, 8);
+      const index = casos.findIndex(c => c.dni === dniLimpio && c.estado === 'pendiente');
+
+      if (index === -1) {
+        alert('No se encontró un caso pendiente con ese DNI.');
+        return;
+      }
+
+      try {
+        await actualizarCasoPendienteRemoto(dniLimpio);
+        casos[index].estado = 'confirmado';
+        recargarVistaCompleta();
+        alert('El caso fue actualizado a confirmado correctamente.');
+      } catch (error) {
+        console.error(error);
+        alert(error.message || 'No se pudo actualizar el caso.');
+      }
+    }
+
+    function editarCaso(dni) {
+      const caso = casos.find(c => String(c.dni) === String(dni));
+
+      if (!caso) {
+        alert('No se encontró el registro para editar.');
+        return;
+      }
+
+      editandoDni = String(caso.dni);
+
+      if (document.getElementById('tipoDocumento')) document.getElementById('tipoDocumento').value = caso.tipoDocumento || 'DNI';
+      document.getElementById('dni').value = caso.dni || '';
+      document.getElementById('nombre').value = caso.nombre || '';
+      document.getElementById('fechaNacimiento').value = caso.fechaNacimiento || '';
+      edadInput.value = caso.edad || calcularEdad(caso.fechaNacimiento);
+      document.getElementById('celular').value = caso.celular || '';
+      document.getElementById('estado').value = caso.estado || '';
+      document.getElementById('fechaSintomas').value = caso.fechaSintomas || '';
+      document.getElementById('fechaInvestigacion').value = caso.fechaInvestigacion || '';
+      domicilioInput.value = caso.domicilio || '';
+      geolocalizacionInput.value = caso.geolocalizacion || '';
+
+      guardarBtn.textContent = 'Actualizar Registro';
+      cancelarEdicionBtn.style.display = 'inline-block';
+
+      document.getElementById('dni').focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function eliminarCaso(dni) {
+      const confirmar = confirm('¿Desea eliminar este registro?');
+      if (!confirmar) return;
+
+      try {
+        await eliminarCasoRemoto(dni);
+        casos = casos.filter(c => String(c.dni) !== String(dni));
+
+        if (editandoDni === String(dni)) {
+          cancelarEdicion();
+        }
+
+        recargarVistaCompleta();
+        alert('Registro eliminado correctamente.');
+      } catch (error) {
+        console.error(error);
+        alert(error.message || 'No se pudo eliminar el registro.');
+      }
+    }
+
+    window.editarCaso = editarCaso;
+    window.eliminarCaso = eliminarCaso;
+
+    descargarPdfBtn.addEventListener('click', exportarPDF);
+    actualizarPendientesBtn.addEventListener('click', actualizarCasoPendiente);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const geoTexto = geolocalizacionInput.value.trim();
+      const coords = obtenerCoordenadasDesdeTexto(geoTexto);
+
+      if (!coords) {
+        alert('La geolocalización no es válida. Use coordenadas como 12°14\'41.1"S 76°53\'46.3"W o un link de Google Maps.');
+        return;
+      }
+
+      const caso = {
+        tipoDocumento: document.getElementById('tipoDocumento') ? document.getElementById('tipoDocumento').value : 'DNI',
+        dni: document.getElementById('dni').value.trim().toUpperCase().replace(/\s+/g, '').slice(0, 12),
+        nombre: document.getElementById('nombre').value.trim(),
+        fechaNacimiento: document.getElementById('fechaNacimiento').value,
+        edad: edadInput.value || calcularEdad(document.getElementById('fechaNacimiento').value),
+        domicilio: domicilioInput.value.trim(),
+        celular: document.getElementById('celular').value.trim(),
+        estado: document.getElementById('estado').value,
+        fechaSintomas: document.getElementById('fechaSintomas').value,
+        fechaInvestigacion: document.getElementById('fechaInvestigacion').value,
+        geolocalizacion: geoTexto,
+        lat: Number(coords.lat).toFixed(6),
+        lng: Number(coords.lng).toFixed(6)
+      };
+
+      if (caso.tipoDocumento === 'DNI' && !/^\d{8}$/.test(caso.dni)) {
+        alert('El DNI debe tener 8 números.');
+        return;
+      }
+
+      if (caso.tipoDocumento === 'CE' && !/^[A-Z0-9]{6,12}$/.test(caso.dni)) {
+        alert('El CE debe tener entre 6 y 12 caracteres.');
+        return;
+      }
+
+      if (!caso.nombre || !caso.fechaNacimiento || !caso.celular || !caso.estado || !caso.fechaSintomas || !caso.fechaInvestigacion || !caso.domicilio) {
+        alert('Complete todos los campos obligatorios.');
+        return;
+      }
+
+      if (!editandoDni && casos.some(item => String(item.dni) === String(caso.dni))) {
+        alert('Ya existe un paciente registrado con ese DNI.');
+        return;
+      }
+
+      if (editandoDni && casos.some(item => String(item.dni) === String(caso.dni) && String(item.dni) !== String(editandoDni))) {
+        alert('Ya existe otro paciente registrado con ese DNI.');
+        return;
+      }
+
+      try {
+        guardarBtn.disabled = true;
+        guardarBtn.textContent = editandoDni ? 'Actualizando...' : 'Guardando...';
+
+        if (editandoDni) {
+          const casoActualizado = await actualizarCasoRemoto(editandoDni, caso);
+          const index = casos.findIndex(item => String(item.dni) === String(editandoDni));
+
+          if (index !== -1) {
+            casos[index] = casoActualizado;
+          }
+
+          editandoDni = null;
+          cancelarEdicionBtn.style.display = 'none';
+          recargarVistaCompleta();
+
+          if (tempMarker) {
+            map.removeLayer(tempMarker);
+            tempMarker = null;
+          }
+
+          form.reset();
+          edadInput.value = '';
+          alert('Registro actualizado correctamente.');
+          return;
+        }
+
+        const casoGuardado = await guardarCaso(caso);
+        casos.push(casoGuardado);
+
+        recargarVistaCompleta();
+
+        if (tempMarker) {
+          map.removeLayer(tempMarker);
+          tempMarker = null;
+        }
+
+        form.reset();
+        edadInput.value = '';
+        alert('Caso registrado correctamente.');
+      } catch (error) {
+        console.error(error);
+        alert(error.message || 'No se pudo guardar o actualizar el caso.');
+      } finally {
+        guardarBtn.disabled = false;
+        guardarBtn.textContent = editandoDni ? 'Actualizar Registro' : 'Guardar Registro';
+      }
+    });
+
+    async function inicializar() {
+      await verificarConexion();
+
+      try {
+        await cargarCasos();
+        recargarVistaCompleta();
+      } catch (error) {
+        console.error(error);
+        casos = [];
+        recargarVistaCompleta();
+        estadoConexion.classList.remove('ok');
+        estadoConexion.textContent = 'La página cargó correctamente, pero no se pudieron cargar los registros desde Google Apps Script. Verifica que la URL /exec sea la última implementación y que el acceso sea para cualquier persona.';
+      }
+    }
+
+    window.addEventListener('load', () => {
+      setTimeout(() => map.invalidateSize(), 400);
+    });
+
+    inicializar();
+  </script>
+</body>
+</html>
