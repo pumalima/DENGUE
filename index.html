@@ -1359,60 +1359,71 @@
 
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(18);
-      doc.text('Registro de Dengue - Reporte General', 14, 15);
+      doc.text('Registro de Dengue - Reporte General', 10, 14);
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
-      doc.text(`Fecha de generación: ${fechaReporte}`, 14, 22);
-      doc.text(`Total de casos: ${total}`, 14, 28);
-      doc.text(`Confirmados: ${confirmados}`, 70, 28);
-      doc.text(`Pendientes: ${pendientes}`, 120, 28);
-      doc.text(`Negativos: ${negativos}`, 178, 28);
+      doc.text(`Fecha: ${fechaReporte}`, 10, 21);
+      doc.text(`Total: ${total}`, 10, 28);
+      doc.text(`Confirmados: ${confirmados}`, 55, 28);
+      doc.text(`Pendientes: ${pendientes}`, 110, 28);
+      doc.text(`Negativos: ${negativos}`, 165, 28);
 
       const body = casos.map(caso => [
         caso.tipoDocumento || 'DNI',
-        caso.dni,
-        caso.nombre,
-        caso.edad,
-        caso.celular,
-        caso.estado === 'confirmado' ? 'Confirmado' : caso.estado === 'negativo' ? 'Negativo' : 'Aún por confirmar',
-        caso.fechaNacimiento,
-        caso.fechaSintomas,
-        caso.fechaInvestigacion,
-        caso.domicilio,
-        caso.geolocalizacion
+        caso.dni || '',
+        caso.nombre || '',
+        caso.edad || '',
+        caso.celular || '',
+        caso.estado === 'confirmado' ? 'Confirmado' : caso.estado === 'negativo' ? 'Negativo' : 'Pendiente',
+        caso.fechaInvestigacion || '',
+        caso.domicilio || '',
+        caso.geolocalizacion || ''
       ]);
 
       doc.autoTable({
-        startY: 35,
+        startY: 34,
         head: [[
-          'Tipo Doc.',
-          'N° Documento',
+          'Tipo',
+          'Documento',
           'Paciente',
           'Edad',
           'Celular',
           'Estado',
-          'F. Nacimiento',
-          'F. Síntomas',
           'F. Investigación',
           'Domicilio',
           'Geolocalización'
         ]],
         body: body,
+        tableWidth: 'wrap',
         styles: {
           fontSize: 8,
-          cellPadding: 2,
-          overflow: 'linebreak'
+          cellPadding: 2.2,
+          overflow: 'linebreak',
+          valign: 'middle',
+          minCellHeight: 7
         },
         headStyles: {
-          fillColor: [22, 101, 52]
+          fillColor: [22, 101, 52],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          halign: 'center'
+        },
+        alternateRowStyles: {
+          fillColor: [245, 245, 245]
         },
         columnStyles: {
-          1: { cellWidth: 35 },
-          8: { cellWidth: 38 },
-          9: { cellWidth: 55 }
+          0: { cellWidth: 16, halign: 'center' },
+          1: { cellWidth: 24 },
+          2: { cellWidth: 42 },
+          3: { cellWidth: 12, halign: 'center' },
+          4: { cellWidth: 24 },
+          5: { cellWidth: 24, halign: 'center' },
+          6: { cellWidth: 28, halign: 'center' },
+          7: { cellWidth: 60 },
+          8: { cellWidth: 47 }
         },
-        margin: { left: 8, right: 8 }
+        margin: { left: 10, right: 10 }
       });
 
       doc.save('registro_dengue.pdf');
